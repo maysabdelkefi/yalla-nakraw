@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api.dart';
 import 'login_screen.dart';
 
@@ -11,12 +13,29 @@ class TimerScreen extends StatefulWidget {
 }
 
 class _TimerScreenState extends State<TimerScreen> {
-  // 0 = Running, 1 = Paused, null = pas de séance
+  // Réglages Pomodoro (en secondes)
+  static const int _pomodoroWork = 25 * 60;
+  static const int _pomodoroBreak = 5 * 60;
+
+  // Modes : 0 = Focus, 1 = Pomodoro, 2 = Chrono
+  int _selectedMode = 1;
+  int _focusMinutes = 45;
+
+  // Séance active : 0 = Running, 1 = Paused, null = aucune
   int? _status;
-  int _baseSeconds = 0; // temps écoulé donné par le serveur
-  DateTime _baseTime = DateTime.now(); // moment local où on l'a reçu
-  Timer? _ticker;
+  int? _mode;
+  int? _target;
+  int _baseSeconds = 0;
+  DateTime _baseTime = DateTime.now();
   int _display = 0;
+  bool _finishing = false;
+
+  // Pause Pomodoro (côté app uniquement)
+  bool _onBreak = false;
+  DateTime _breakEnd = DateTime.now();
+  int _breakLeft = 0;
+
+  Timer? _ticker;
   String? _message;
   Map<String, dynamic>? _stats;
 
@@ -35,9 +54,25 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   void _tick() {
+    if (!mounted) return;
     if (_status == 0) {
       final extra = DateTime.now().difference(_baseTime).inSeconds;
       setState(() => _display = _baseSeconds + extra);
+      if (_target != null && _display >= _target! && !_finishing) {
+        _finishTarget();
+      }
+    } else if (_onBreak) {
+      final left = _breakEnd.difference(DateTime.now()).inSeconds;
+      if (left <= 0) {
+        HapticFeedback.heavyImpact();
+        setState(() {
+          _onBreak = false;
+          _breakLeft = 0;
+        });
+        _showDialog('Pause terminée', 'C\'est reparti pour une nouvelle session !');
+      } else {
+        setState(() => _breakLeft = left);
+      }
     }
   }
 
@@ -45,10 +80,14 @@ class _TimerScreenState extends State<TimerScreen> {
     setState(() {
       if (s == null || s['status'] == 2) {
         _status = null;
+        _mode = null;
+        _target = null;
         _display = 0;
         _baseSeconds = 0;
       } else {
         _status = s['status'];
+        _mode = s['mode'];
+        _target = s['targetSeconds'];
         _baseSeconds = s['elapsedSeconds'];
         _baseTime = DateTime.now();
         _display = _baseSeconds;
@@ -56,7 +95,6 @@ class _TimerScreenState extends State<TimerScreen> {
     });
   }
 
-  // Récupère une séance en cours (après fermeture de l'app)
   Future<void> _restore() async {
     try {
       final r = await Api.get('/api/sessions/current');
@@ -99,6 +137,51 @@ class _TimerScreenState extends State<TimerScreen> {
     }
   }
 
+  void _start() {
+    int? target;
+    if (_selectedMode == 0) target = _focusMinutes * 60;
+    if (_selectedMode == 1) target = _pomodoroWork;
+    _action('start', {
+      'mode': _selectedMode,
+      if (target != null) 'targetSeconds': target,
+    });
+  }
+
+  // Objectif de temps atteint : on termine la séance automatiquement
+  Future<void> _finishTarget() async {
+    _finishing = true;
+    HapticFeedback.heavyImpact();
+    final wasPomodoro = _mode == 1;
+    await _action('stop');
+    _finishing = false;
+    if (!mounted) return;
+    if (wasPomodoro) {
+      setState(() {
+        _onBreak = true;
+        _breakEnd = DateTime.now().add(const Duration(seconds: _pomodoroBreak));
+        _breakLeft = _pomodoroBreak;
+      });
+      _showDialog('Session terminée !', 'Bravo ! Prends une pause de 5 minutes.');
+    } else {
+      _showDialog('Objectif atteint !', 'Bravo, ta séance est enregistrée.');
+    }
+  }
+
+  void _showDialog(String title, String text) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context), child: const Text('OK'))
+        ],
+      ),
+    );
+  }
+
   Future<void> _logout() async {
     await Api.saveToken(null);
     if (!mounted) return;
@@ -113,11 +196,32 @@ class _TimerScreenState extends State<TimerScreen> {
     return '$h:$m:$sec';
   }
 
+  String _fmtMs(int s) {
+    final m = (s ~/ 60).toString().padLeft(2, '0');
+    final sec = (s % 60).toString().padLeft(2, '0');
+    return '$m:$sec';
+  }
+
   @override
   Widget build(BuildContext context) {
     final running = _status == 0;
     final paused = _status == 1;
     final idle = _status == null;
+
+    // Texte principal du chrono
+    String bigText;
+    String subText;
+    if (_onBreak) {
+      bigText = _fmtMs(_breakLeft);
+      subText = 'Pause';
+    } else if (!idle && _target != null) {
+      final remaining = (_target! - _display).clamp(0, _target!);
+      bigText = _fmt(remaining);
+      subText = running ? 'Temps restant' : 'En pause';
+    } else {
+      bigText = _fmt(_display);
+      subText = idle ? 'Prêt à étudier' : (running ? 'En étude...' : 'En pause');
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -126,60 +230,95 @@ class _TimerScreenState extends State<TimerScreen> {
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout))
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            const SizedBox(height: 24),
-            Text(_fmt(_display),
+            // Choix du mode (uniquement hors séance)
+            if (idle && !_onBreak) ...[
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('Focus')),
+                  ButtonSegment(value: 1, label: Text('Pomodoro')),
+                  ButtonSegment(value: 2, label: Text('Chrono')),
+                ],
+                selected: {_selectedMode},
+                onSelectionChanged: (s) =>
+                    setState(() => _selectedMode = s.first),
+              ),
+              const SizedBox(height: 16),
+              if (_selectedMode == 0)
+                Wrap(
+                  spacing: 8,
+                  children: [15, 30, 45, 60, 90]
+                      .map((m) => ChoiceChip(
+                            label: Text('$m min'),
+                            selected: _focusMinutes == m,
+                            onSelected: (_) =>
+                                setState(() => _focusMinutes = m),
+                          ))
+                      .toList(),
+                ),
+              if (_selectedMode == 1)
+                const Text('25 min de travail, puis 5 min de pause'),
+              if (_selectedMode == 2)
+                const Text('Chronomètre libre, sans durée cible'),
+            ],
+            const SizedBox(height: 32),
+            Text(bigText,
                 style: const TextStyle(
                     fontSize: 64,
                     fontWeight: FontWeight.w300,
                     fontFeatures: [FontFeature.tabularFigures()])),
             const SizedBox(height: 8),
-            Text(idle
-                ? 'Prêt à étudier'
-                : running
-                    ? 'En étude...'
-                    : 'En pause'),
+            Text(subText),
             const SizedBox(height: 32),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (idle)
-                  FilledButton.icon(
-                    onPressed: () =>
-                        _action('start', {'mode': 2}), // 2 = Stopwatch
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Démarrer'),
-                  ),
-                if (running)
-                  FilledButton.icon(
-                    onPressed: () => _action('pause'),
-                    icon: const Icon(Icons.pause),
-                    label: const Text('Pause'),
-                  ),
-                if (paused)
-                  FilledButton.icon(
-                    onPressed: () => _action('resume'),
-                    icon: const Icon(Icons.play_arrow),
-                    label: const Text('Reprendre'),
-                  ),
-                if (!idle) ...[
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: () => _action('stop'),
-                    icon: const Icon(Icons.stop),
-                    label: const Text('Terminer'),
-                  ),
+            if (_onBreak)
+              OutlinedButton.icon(
+                onPressed: () => setState(() {
+                  _onBreak = false;
+                  _breakLeft = 0;
+                }),
+                icon: const Icon(Icons.skip_next),
+                label: const Text('Passer la pause'),
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (idle)
+                    FilledButton.icon(
+                      onPressed: _start,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Démarrer'),
+                    ),
+                  if (running)
+                    FilledButton.icon(
+                      onPressed: () => _action('pause'),
+                      icon: const Icon(Icons.pause),
+                      label: const Text('Pause'),
+                    ),
+                  if (paused)
+                    FilledButton.icon(
+                      onPressed: () => _action('resume'),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text('Reprendre'),
+                    ),
+                  if (!idle) ...[
+                    const SizedBox(width: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => _action('stop'),
+                      icon: const Icon(Icons.stop),
+                      label: const Text('Terminer'),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
             if (_message != null) ...[
               const SizedBox(height: 16),
               Text(_message!, textAlign: TextAlign.center),
             ],
-            const Spacer(),
+            const SizedBox(height: 48),
             if (_stats != null)
               Card(
                 child: Padding(
