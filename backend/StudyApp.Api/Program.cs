@@ -1,4 +1,8 @@
+using Microsoft.EntityFrameworkCore;
+using StudyApp.Api.Data;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<AppDbContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 // Add services to the container.
 
