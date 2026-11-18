@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api.dart';
-import 'timer_screen.dart';
+import 'home_shell.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -23,7 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     if (err == null) {
       Navigator.pushReplacement(
-          context, MaterialPageRoute(builder: (_) => const TimerScreen()));
+          context, MaterialPageRoute(builder: (_) => const HomeShell()));
     } else {
       setState(() {
         _error = err;
@@ -76,6 +77,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2))
                       : const Text('Se connecter'),
                 ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                child: const Text('Créer un compte'),
               ),
             ],
           ),

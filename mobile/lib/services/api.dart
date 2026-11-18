@@ -35,6 +35,9 @@ class Api {
   static Future<http.Response> get(String path) =>
       http.get(Uri.parse('$baseUrl$path'), headers: _headers);
 
+  static Future<http.Response> delete(String path) =>
+      http.delete(Uri.parse('$baseUrl$path'), headers: _headers);
+
   // Retourne null si OK, sinon le message d'erreur
   static Future<String?> login(String email, String password) async {
     try {
@@ -45,6 +48,22 @@ class Api {
         return null;
       }
       return jsonDecode(r.body)['message'] ?? 'Erreur ${r.statusCode}';
+    } catch (e) {
+      return 'Impossible de joindre le serveur';
+    }
+  }
+
+  // Retourne null si OK, sinon le message d'erreur
+  static Future<String?> register(Map<String, dynamic> data) async {
+    try {
+      final r = await post('/api/auth/register', data);
+      final body = jsonDecode(r.body);
+      if (r.statusCode == 200) {
+        await saveToken(body['token']);
+        return null;
+      }
+      if (body is Map && body['message'] != null) return body['message'];
+      return 'Données invalides (mot de passe : 6 caractères minimum)';
     } catch (e) {
       return 'Impossible de joindre le serveur';
     }

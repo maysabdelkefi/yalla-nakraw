@@ -21,6 +21,10 @@ class _TimerScreenState extends State<TimerScreen> {
   int _selectedMode = 1;
   int _focusMinutes = 45;
 
+  // Matières
+  List<dynamic> _subjects = [];
+  int? _subjectId;
+
   // Séance active : 0 = Running, 1 = Paused, null = aucune
   int? _status;
   int? _mode;
@@ -45,6 +49,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
     _restore();
     _loadStats();
+    _loadSubjects();
   }
 
   @override
@@ -69,7 +74,8 @@ class _TimerScreenState extends State<TimerScreen> {
           _onBreak = false;
           _breakLeft = 0;
         });
-        _showDialog('Pause terminée', 'C\'est reparti pour une nouvelle session !');
+        _showDialog(
+            'Pause terminée', 'C\'est reparti pour une nouvelle session !');
       } else {
         setState(() => _breakLeft = left);
       }
@@ -104,14 +110,25 @@ class _TimerScreenState extends State<TimerScreen> {
         _logout();
       }
     } catch (_) {
-      setState(() => _message = 'Serveur injoignable');
+      if (mounted) setState(() => _message = 'Serveur injoignable');
     }
   }
 
   Future<void> _loadStats() async {
     try {
       final r = await Api.get('/api/statistics/dashboard');
-      if (r.statusCode == 200) setState(() => _stats = jsonDecode(r.body));
+      if (r.statusCode == 200 && mounted) {
+        setState(() => _stats = jsonDecode(r.body));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadSubjects() async {
+    try {
+      final r = await Api.get('/api/subjects');
+      if (r.statusCode == 200 && mounted) {
+        setState(() => _subjects = jsonDecode(r.body));
+      }
     } catch (_) {}
   }
 
@@ -133,7 +150,7 @@ class _TimerScreenState extends State<TimerScreen> {
         setState(() => _message = data['message'] ?? 'Erreur ${r.statusCode}');
       }
     } catch (_) {
-      setState(() => _message = 'Serveur injoignable');
+      if (mounted) setState(() => _message = 'Serveur injoignable');
     }
   }
 
@@ -144,6 +161,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _action('start', {
       'mode': _selectedMode,
       if (target != null) 'targetSeconds': target,
+      if (_subjectId != null) 'subjectId': _subjectId,
     });
   }
 
@@ -161,7 +179,8 @@ class _TimerScreenState extends State<TimerScreen> {
         _breakEnd = DateTime.now().add(const Duration(seconds: _pomodoroBreak));
         _breakLeft = _pomodoroBreak;
       });
-      _showDialog('Session terminée !', 'Bravo ! Prends une pause de 5 minutes.');
+      _showDialog(
+          'Session terminée !', 'Bravo ! Prends une pause de 5 minutes.');
     } else {
       _showDialog('Objectif atteint !', 'Bravo, ta séance est enregistrée.');
     }
@@ -208,7 +227,6 @@ class _TimerScreenState extends State<TimerScreen> {
     final paused = _status == 1;
     final idle = _status == null;
 
-    // Texte principal du chrono
     String bigText;
     String subText;
     if (_onBreak) {
@@ -234,7 +252,6 @@ class _TimerScreenState extends State<TimerScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            // Choix du mode (uniquement hors séance)
             if (idle && !_onBreak) ...[
               SegmentedButton<int>(
                 segments: const [
@@ -263,6 +280,19 @@ class _TimerScreenState extends State<TimerScreen> {
                 const Text('25 min de travail, puis 5 min de pause'),
               if (_selectedMode == 2)
                 const Text('Chronomètre libre, sans durée cible'),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<int?>(
+                value: _subjectId,
+                decoration: const InputDecoration(
+                    labelText: 'Matière', border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem<int?>(
+                      value: null, child: Text('Aucune')),
+                  ..._subjects.map((s) => DropdownMenuItem<int?>(
+                      value: s['id'] as int, child: Text(s['name']))),
+                ],
+                onChanged: (v) => setState(() => _subjectId = v),
+              ),
             ],
             const SizedBox(height: 32),
             Text(bigText,

@@ -51,8 +51,9 @@ public class SessionsController : ControllerBase
     public async Task<ActionResult<SessionResponse>> Start(StartSessionRequest req)
     {
         // RG03 : pas de sessions simultanées
-        if (await GetActive() is not null)
-            return Conflict(new { message = "Une séance est déjà en cours." });
+                if (req.SubjectId is not null &&
+            !await _db.Subjects.AnyAsync(x => x.Id == req.SubjectId && x.UserId == UserId))
+            return BadRequest(new { message = "Matière introuvable." });
 
         var now = DateTime.UtcNow;
         var session = new StudySession

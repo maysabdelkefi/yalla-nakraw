@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
-import 'screens/timer_screen.dart';
 import 'services/api.dart';
 
 void main() async {
@@ -21,7 +21,7 @@ class StudyApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF4F46E5),
         useMaterial3: true,
       ),
-      home: Api.token == null ? const LoginScreen() : const TimerScreen(),
+      home: Api.token == null ? const LoginScreen() : const HomeShell(),
     );
   }
 }
