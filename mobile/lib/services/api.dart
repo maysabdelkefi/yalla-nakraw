@@ -51,7 +51,7 @@ class Api {
       }
       return jsonDecode(r.body)['message'] ?? 'Erreur ${r.statusCode}';
     } catch (e) {
-      return 'Impossible de joindre le serveur';
+      return 'Erreur : $e';
     }
   }
 
