@@ -37,6 +37,8 @@ class Api {
 
   static Future<http.Response> delete(String path) =>
       http.delete(Uri.parse('$baseUrl$path'), headers: _headers);
+    static Future<http.Response> put(String path, Map<String, dynamic> body) =>
+      http.put(Uri.parse('$baseUrl$path'),headers: _headers, body: jsonEncode(body));
 
   // Retourne null si OK, sinon le message d'erreur
   static Future<String?> login(String email, String password) async {

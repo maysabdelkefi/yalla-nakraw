@@ -89,4 +89,39 @@ public class StatisticsController : ControllerBase
             Last7Days = last7
         });
     }
+    [HttpGet("by-subject")]
+    public async Task<IActionResult> BySubject()
+    {
+        var rows = await _db.StudySessions
+            .AsNoTracking()
+            .Where(s => s.UserId == UserId
+                        && s.Status == SessionStatus.Completed
+                        && s.IsValid)
+            .GroupBy(s => new
+            {
+                s.SubjectId,
+                Name = s.Subject != null ? s.Subject.Name : null,
+                Color = s.Subject != null ? s.Subject.Color : null
+            })
+            .Select(g => new
+            {
+                g.Key.SubjectId,
+                g.Key.Name,
+                g.Key.Color,
+                Seconds = g.Sum(x => x.DurationSeconds)
+            })
+            .ToListAsync();
+
+        var result = rows
+            .OrderByDescending(r => r.Seconds)
+            .Select(r => new
+            {
+                subjectId = r.SubjectId,
+                name = r.Name ?? "Sans matière",
+                color = r.Color ?? "#9CA3AF",
+                seconds = r.Seconds
+            });
+
+        return Ok(result);
+    }
 }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'history_screen.dart';
+import 'profile_screen.dart';
+import 'stats_screen.dart';
 import 'subjects_screen.dart';
 import 'timer_screen.dart';
 
@@ -13,16 +16,30 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [const TimerScreen(), const SubjectsScreen()];
+    // Chaque onglet est recréé quand on le sélectionne : les données sont rechargées
+    final pages = <Widget>[
+      const TimerScreen(),
+      const SubjectsScreen(),
+      const StatsScreen(),
+      const HistoryScreen(),
+      const ProfileScreen(),
+    ];
     return Scaffold(
       body: pages[_index],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.timer_outlined), label: 'Timer'),
+          NavigationDestination(
+              icon: Icon(Icons.timer_outlined), label: 'Timer'),
           NavigationDestination(
               icon: Icon(Icons.book_outlined), label: 'Matières'),
+          NavigationDestination(
+              icon: Icon(Icons.bar_chart), label: 'Stats'),
+          NavigationDestination(
+              icon: Icon(Icons.history), label: 'Historique'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline), label: 'Profil'),
         ],
       ),
     );

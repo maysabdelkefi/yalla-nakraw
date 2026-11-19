@@ -12,6 +12,8 @@ public class StartSessionRequest
 
 public class SessionResponse
 {
+    public string? SubjectName { get; set; }
+    public string? SubjectColor { get; set; }
     public int Id { get; set; }
     public SessionMode Mode { get; set; }
     public SessionStatus Status { get; set; }

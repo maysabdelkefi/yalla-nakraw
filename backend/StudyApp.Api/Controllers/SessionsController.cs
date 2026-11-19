@@ -40,6 +40,8 @@ public class SessionsController : ControllerBase
         Mode = s.Mode,
         Status = s.Status,
         SubjectId = s.SubjectId,
+        SubjectName = s.Subject?.Name,
+        SubjectColor = s.Subject?.Color,
         TargetSeconds = s.TargetSeconds,
         StartedAt = s.StartedAt,
         EndedAt = s.EndedAt,
@@ -140,6 +142,7 @@ public class SessionsController : ControllerBase
         var now = DateTime.UtcNow;
         var list = await _db.StudySessions
             .AsNoTracking()
+            .Include(s => s.Subject)
             .Where(s => s.UserId == UserId && s.Status == SessionStatus.Completed)
             .OrderByDescending(s => s.StartedAt)
             .Skip((Math.Max(page, 1) - 1) * 20)
