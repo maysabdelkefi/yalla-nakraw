@@ -10,6 +10,8 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<StudySession> StudySessions => Set<StudySession>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+    public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,5 +26,19 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(s => s.SubjectId)
             .OnDelete(DeleteBehavior.SetNull);
+
+        b.Entity<Challenge>().HasIndex(c => c.Code).IsUnique();
+        b.Entity<Challenge>()
+            .HasOne(c => c.Creator)
+            .WithMany()
+            .HasForeignKey(c => c.CreatorId);
+
+        b.Entity<ChallengeParticipant>()
+            .HasIndex(p => new { p.ChallengeId, p.UserId })
+            .IsUnique();
+        b.Entity<ChallengeParticipant>()
+            .HasOne(p => p.User)
+            .WithMany()
+            .HasForeignKey(p => p.UserId);
     }
 }
