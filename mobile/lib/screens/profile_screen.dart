@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api.dart';
 import 'login_screen.dart';
+import '../services/notifications.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,11 +20,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _saving = false;
   String? _message;
   bool _isError = false;
+  bool _reminder = true;
 
   @override
   void initState() {
     super.initState();
     _load();
+        Notifs.reminderEnabled().then((v) {
+      if (mounted) setState(() => _reminder = v);
+    });
   }
 
   Future<void> _load() async {
@@ -159,6 +164,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           style: TextStyle(
                               color: _isError ? Colors.red : Colors.green)),
                     ),
+                                      SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Rappel quotidien (20h00)'),
+                    subtitle: const Text('Pour garder ta série'),
+                    value: _reminder,
+                    onChanged: (v) async {
+                      await Notifs.setReminderEnabled(v);
+                      if (v) await Notifs.scheduleStreakReminder(doneToday: false);
+                      setState(() => _reminder = v);
+                    },
+                  ),
+                  TextButton(
+                    onPressed: Notifs.test,
+                    child: const Text('Tester la notification (5 s)'),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     height: 48,

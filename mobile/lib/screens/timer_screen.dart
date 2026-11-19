@@ -1,3 +1,4 @@
+import '../services/notifications.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
@@ -99,6 +100,12 @@ class _TimerScreenState extends State<TimerScreen> {
         _display = _baseSeconds;
       }
     });
+        if (s != null && s['status'] == 0 && s['targetSeconds'] != null) {
+      final left = (s['targetSeconds'] as int) - (s['elapsedSeconds'] as int);
+      Notifs.scheduleSessionEnd(left, s['mode'] == 1);
+    } else {
+      Notifs.cancelSession();
+    }
   }
 
   Future<void> _restore() async {
@@ -117,8 +124,10 @@ class _TimerScreenState extends State<TimerScreen> {
   Future<void> _loadStats() async {
     try {
       final r = await Api.get('/api/statistics/dashboard');
-      if (r.statusCode == 200 && mounted) {
+            if (r.statusCode == 200 && mounted) {
         setState(() => _stats = jsonDecode(r.body));
+        Notifs.scheduleStreakReminder(
+            doneToday: (_stats!['todaySeconds'] as int) >= 600);
       }
     } catch (_) {}
   }
@@ -185,6 +194,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _finishing = false;
     if (!mounted) return;
     if (wasPomodoro) {
+      Notifs.scheduleBreakEnd(_pomodoroBreak);
       setState(() {
         _onBreak = true;
         _breakEnd = DateTime.now().add(const Duration(seconds: _pomodoroBreak));
@@ -407,10 +417,13 @@ class _TimerScreenState extends State<TimerScreen> {
             const SizedBox(height: 32),
             if (_onBreak)
               OutlinedButton.icon(
-                onPressed: () => setState(() {
-                  _onBreak = false;
-                  _breakLeft = 0;
-                }),
+                onPressed: () {
+                    Notifs.cancelBreak();
+                    setState(() {
+                    _onBreak = false;
+                    _breakLeft = 0;
+  });
+},
                 icon: const Icon(Icons.skip_next),
                 label: const Text('Passer la pause'),
               )

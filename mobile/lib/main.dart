@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'services/api.dart';
+import 'services/notifications.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.loadToken();
+  await Notifs.init();
   runApp(const StudyApp());
 }
 
