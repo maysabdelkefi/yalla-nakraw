@@ -12,6 +12,8 @@ public class AppDbContext : DbContext
     public DbSet<StudySession> StudySessions => Set<StudySession>();
     public DbSet<Challenge> Challenges => Set<Challenge>();
     public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
+    public DbSet<Achievement> Achievements => Set<Achievement>();
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -40,5 +42,33 @@ public class AppDbContext : DbContext
             .HasOne(p => p.User)
             .WithMany()
             .HasForeignKey(p => p.UserId);
+
+        b.Entity<Achievement>().HasIndex(a => a.Code).IsUnique();
+        b.Entity<UserAchievement>()
+            .HasIndex(u => new { u.UserId, u.AchievementId })
+            .IsUnique();
+        b.Entity<UserAchievement>()
+            .HasOne(u => u.User).WithMany().HasForeignKey(u => u.UserId);
+        b.Entity<UserAchievement>()
+            .HasOne(u => u.Achievement).WithMany().HasForeignKey(u => u.AchievementId);
+
+        // Badges du cahier des charges (modifiables ensuite directement en base)
+        b.Entity<Achievement>().HasData(
+            new Achievement { Id = 1, Code = "first_step", Name = "First Step",
+                Description = "Terminer ta première séance", Icon = "🌱",
+                Metric = AchievementMetric.SessionCount, Threshold = 1, XpReward = 20 },
+            new Achievement { Id = 2, Code = "focus_master", Name = "Focus Master",
+                Description = "Étudier 10 heures au total", Icon = "🎯",
+                Metric = AchievementMetric.TotalSeconds, Threshold = 36000, XpReward = 100 },
+            new Achievement { Id = 3, Code = "night_owl", Name = "Night Owl",
+                Description = "5 séances nocturnes (22h à 5h)", Icon = "🦉",
+                Metric = AchievementMetric.NightSessions, Threshold = 5, XpReward = 50 },
+            new Achievement { Id = 4, Code = "consistency", Name = "Consistency",
+                Description = "7 jours consécutifs d'étude", Icon = "🔥",
+                Metric = AchievementMetric.BestStreakDays, Threshold = 7, XpReward = 100 },
+            new Achievement { Id = 5, Code = "study_champion", Name = "Study Champion",
+                Description = "Étudier 100 heures au total", Icon = "🏆",
+                Metric = AchievementMetric.TotalSeconds, Threshold = 360000, XpReward = 500 }
+        );
     }
 }

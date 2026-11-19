@@ -12,6 +12,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<GamificationService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]!;
 

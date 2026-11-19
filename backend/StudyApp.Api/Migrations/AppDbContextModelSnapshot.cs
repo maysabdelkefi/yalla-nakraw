@@ -22,6 +22,104 @@ namespace StudyApp.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("StudyApp.Api.Models.Achievement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Metric")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Threshold")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("XpReward")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Achievements");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Code = "first_step",
+                            Description = "Terminer ta première séance",
+                            Icon = "🌱",
+                            Metric = 0,
+                            Name = "First Step",
+                            Threshold = 1,
+                            XpReward = 20
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Code = "focus_master",
+                            Description = "Étudier 10 heures au total",
+                            Icon = "🎯",
+                            Metric = 1,
+                            Name = "Focus Master",
+                            Threshold = 36000,
+                            XpReward = 100
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Code = "night_owl",
+                            Description = "5 séances nocturnes (22h à 5h)",
+                            Icon = "🦉",
+                            Metric = 2,
+                            Name = "Night Owl",
+                            Threshold = 5,
+                            XpReward = 50
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Code = "consistency",
+                            Description = "7 jours consécutifs d'étude",
+                            Icon = "🔥",
+                            Metric = 3,
+                            Name = "Consistency",
+                            Threshold = 7,
+                            XpReward = 100
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "study_champion",
+                            Description = "Étudier 100 heures au total",
+                            Icon = "🏆",
+                            Metric = 1,
+                            Name = "Study Champion",
+                            Threshold = 360000,
+                            XpReward = 500
+                        });
+                });
+
             modelBuilder.Entity("StudyApp.Api.Models.Challenge", b =>
                 {
                     b.Property<int>("Id")
@@ -221,6 +319,33 @@ namespace StudyApp.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("StudyApp.Api.Models.UserAchievement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AchievementId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UnlockedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AchievementId");
+
+                    b.HasIndex("UserId", "AchievementId")
+                        .IsUnique();
+
+                    b.ToTable("UserAchievements");
+                });
+
             modelBuilder.Entity("StudyApp.Api.Models.Challenge", b =>
                 {
                     b.HasOne("StudyApp.Api.Models.User", "Creator")
@@ -276,6 +401,25 @@ namespace StudyApp.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.UserAchievement", b =>
+                {
+                    b.HasOne("StudyApp.Api.Models.Achievement", "Achievement")
+                        .WithMany()
+                        .HasForeignKey("AchievementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StudyApp.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Achievement");
 
                     b.Navigation("User");
                 });

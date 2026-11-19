@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api.dart';
+import 'gamification_screen.dart';
 import 'login_screen.dart';
 
 class TimerScreen extends StatefulWidget {
@@ -13,7 +14,6 @@ class TimerScreen extends StatefulWidget {
 }
 
 class _TimerScreenState extends State<TimerScreen> {
-  // Réglages Pomodoro (en secondes)
   static const int _pomodoroWork = 25 * 60;
   static const int _pomodoroBreak = 5 * 60;
 
@@ -21,7 +21,6 @@ class _TimerScreenState extends State<TimerScreen> {
   int _selectedMode = 1;
   int _focusMinutes = 45;
 
-  // Matières
   List<dynamic> _subjects = [];
   int? _subjectId;
 
@@ -34,7 +33,6 @@ class _TimerScreenState extends State<TimerScreen> {
   int _display = 0;
   bool _finishing = false;
 
-  // Pause Pomodoro (côté app uniquement)
   bool _onBreak = false;
   DateTime _breakEnd = DateTime.now();
   int _breakLeft = 0;
@@ -42,6 +40,7 @@ class _TimerScreenState extends State<TimerScreen> {
   Timer? _ticker;
   String? _message;
   Map<String, dynamic>? _stats;
+  Map<String, dynamic>? _gami;
 
   @override
   void initState() {
@@ -50,6 +49,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _restore();
     _loadStats();
     _loadSubjects();
+    _loadGami();
   }
 
   @override
@@ -132,6 +132,15 @@ class _TimerScreenState extends State<TimerScreen> {
     } catch (_) {}
   }
 
+  Future<void> _loadGami() async {
+    try {
+      final r = await Api.get('/api/gamification/me');
+      if (r.statusCode == 200 && mounted) {
+        setState(() => _gami = jsonDecode(r.body));
+      }
+    } catch (_) {}
+  }
+
   Future<void> _action(String name, [Map<String, dynamic>? body]) async {
     try {
       final r = await Api.post('/api/sessions/$name', body);
@@ -145,6 +154,9 @@ class _TimerScreenState extends State<TimerScreen> {
               ? 'Séance enregistrée : ${_fmt(data['elapsedSeconds'])}'
               : 'Séance trop courte (moins de 60 s), non comptée');
           _loadStats();
+          _loadGami();
+          final badges = (data['newBadges'] as List?) ?? [];
+          if (badges.isNotEmpty) _showBadges(badges);
         }
       } else {
         setState(() => _message = data['message'] ?? 'Erreur ${r.statusCode}');
@@ -165,7 +177,6 @@ class _TimerScreenState extends State<TimerScreen> {
     });
   }
 
-  // Objectif de temps atteint : on termine la séance automatiquement
   Future<void> _finishTarget() async {
     _finishing = true;
     HapticFeedback.heavyImpact();
@@ -184,6 +195,48 @@ class _TimerScreenState extends State<TimerScreen> {
     } else {
       _showDialog('Objectif atteint !', 'Bravo, ta séance est enregistrée.');
     }
+  }
+
+  void _showBadges(List badges) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Nouveau badge !'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: badges
+              .map((b) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        Text(b['icon'], style: const TextStyle(fontSize: 36)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(b['name'],
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              Text(b['description']),
+                              Text('+${b['xpReward']} XP',
+                                  style: const TextStyle(color: Colors.green)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ))
+              .toList(),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Super !'))
+        ],
+      ),
+    );
   }
 
   void _showDialog(String title, String text) {
@@ -221,6 +274,46 @@ class _TimerScreenState extends State<TimerScreen> {
     return '$m:$sec';
   }
 
+  Widget _levelCard() {
+    final g = _gami!;
+    final xp = g['xp'] as int;
+    final start = g['levelStartXp'] as int;
+    final next = g['nextLevelXp'] as int;
+    final ratio = ((xp - start) / (next - start)).clamp(0.0, 1.0);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () async {
+          await Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const GamificationScreen()));
+          _loadGami();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text('Niveau ${g['level']}',
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Spacer(),
+                  Text('$xp / $next XP', style: const TextStyle(fontSize: 12)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(value: ratio, minHeight: 10),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final running = _status == 0;
@@ -245,6 +338,15 @@ class _TimerScreenState extends State<TimerScreen> {
       appBar: AppBar(
         title: const Text('Timer'),
         actions: [
+          IconButton(
+            tooltip: 'Badges et classement',
+            icon: const Icon(Icons.military_tech_outlined),
+            onPressed: () async {
+              await Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const GamificationScreen()));
+              _loadGami();
+            },
+          ),
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout))
         ],
       ),
@@ -348,7 +450,8 @@ class _TimerScreenState extends State<TimerScreen> {
               const SizedBox(height: 16),
               Text(_message!, textAlign: TextAlign.center),
             ],
-            const SizedBox(height: 48),
+            const SizedBox(height: 32),
+            if (_gami != null) _levelCard(),
             if (_stats != null)
               Card(
                 child: Padding(

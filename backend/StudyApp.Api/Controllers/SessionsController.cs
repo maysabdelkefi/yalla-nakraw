@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StudyApp.Api.Data;
 using StudyApp.Api.Dtos;
 using StudyApp.Api.Models;
+using StudyApp.Api.Services;
 
 namespace StudyApp.Api.Controllers;
 
@@ -13,20 +14,25 @@ namespace StudyApp.Api.Controllers;
 [Authorize]
 public class SessionsController : ControllerBase
 {
-    private const int MinValidSeconds = 60;   // RG01 : en dessous, séance non validée
+    private const int MinValidSeconds = 60;   // RG01
     private const int MaxSessionSeconds = 12 * 3600;
 
     private readonly AppDbContext _db;
-    public SessionsController(AppDbContext db) => _db = db;
+    private readonly GamificationService _gami;
 
-    private int UserId => int.Parse(User.FindFirstValue("sub")!);       
-    // Séance active (Running ou Paused) de l'utilisateur
+    public SessionsController(AppDbContext db, GamificationService gami)
+    {
+        _db = db;
+        _gami = gami;
+    }
+
+    private int UserId => int.Parse(User.FindFirstValue("sub")!);
+
     private Task<StudySession?> GetActive() =>
         _db.StudySessions.FirstOrDefaultAsync(s =>
             s.UserId == UserId &&
             (s.Status == SessionStatus.Running || s.Status == SessionStatus.Paused));
 
-    // Temps écoulé calculé par le serveur
     private static int Elapsed(StudySession s, DateTime now)
     {
         var end = s.EndedAt ?? (s.Status == SessionStatus.Paused ? s.PausedAt!.Value : now);
@@ -52,8 +58,10 @@ public class SessionsController : ControllerBase
     [HttpPost("start")]
     public async Task<ActionResult<SessionResponse>> Start(StartSessionRequest req)
     {
-        // RG03 : pas de sessions simultanées
-                if (req.SubjectId is not null &&
+        if (await GetActive() is not null)
+            return Conflict(new { message = "Une séance est déjà en cours." });
+
+        if (req.SubjectId is not null &&
             !await _db.Subjects.AnyAsync(x => x.Id == req.SubjectId && x.UserId == UserId))
             return BadRequest(new { message = "Matière introuvable." });
 
@@ -119,15 +127,17 @@ public class SessionsController : ControllerBase
         s.Status = SessionStatus.Completed;
         var duration = Elapsed(s, now);
 
-        // RG01 / RG03 : validation et plafond de durée
         s.DurationSeconds = Math.Min(duration, MaxSessionSeconds);
         s.IsValid = s.DurationSeconds >= MinValidSeconds;
 
         await _db.SaveChangesAsync();
-        return Ok(ToDto(s, now));
+
+        var dto = ToDto(s, now);
+        if (s.IsValid)
+            dto.NewBadges = await _gami.CheckAndAward(UserId);
+        return Ok(dto);
     }
 
-    // Séance en cours (pour récupérer après fermeture/redémarrage de l'app)
     [HttpGet("current")]
     public async Task<ActionResult<SessionResponse>> Current()
     {
