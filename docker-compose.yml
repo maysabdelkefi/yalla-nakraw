@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  # 1. Base de données PostgreSQL
+  db:
+    image: postgres:16-alpine
+    container_name: studyapp-db
+    restart: always
+    environment:
+      POSTGRES_DB: studyapp
+      POSTGRES_USER: studyapp
+      POSTGRES_PASSWORD: studyapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 2. API Backend .NET 8
+  api:
+    build:
+      context: .
+      dockerfile: backend/StudyApp.Api/Dockerfile
+    container_name: studyapp-api
+    restart: always
+    ports:
+      - "5147:5147"
+    depends_on:
+      - db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=studyapp;Username=studyapp;Password=studyapp
+
+volumes:
+  postgres_data:
