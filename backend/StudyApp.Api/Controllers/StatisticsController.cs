@@ -1,3 +1,4 @@
+using System.Text;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -123,5 +124,35 @@ public class StatisticsController : ControllerBase
             });
 
         return Ok(result);
+    }
+        // Export de toutes les séances en fichier CSV
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportCsv()
+    {
+        var sessions = await _db.StudySessions.AsNoTracking()
+            .Include(s => s.Subject)
+            .Where(s => s.UserId == UserId && s.Status == SessionStatus.Completed)
+            .OrderByDescending(s => s.StartedAt)
+            .ToListAsync();
+
+        var csv = new StringBuilder();
+        // En-tête du fichier CSV
+        csv.AppendLine("Id;Date;Matiere;Mode;Duree_Minutes;Valide");
+
+        string[] modeNames = { "Focus", "Pomodoro", "Chrono" };
+
+        foreach (var s in sessions)
+        {
+            var date = s.StartedAt.ToString("yyyy-MM-dd HH:mm");
+            var subject = (s.Subject?.Name ?? "Sans matiere").Replace(";", ",");
+            var mode = modeNames[(int)s.Mode];
+            var minutes = Math.Round(s.DurationSeconds / 60.0, 1);
+            var valid = s.IsValid ? "Oui" : "Non";
+
+            csv.AppendLine($"{s.Id};{date};{subject};{mode};{minutes};{valid}");
+        }
+
+        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"mes_seances_{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 }

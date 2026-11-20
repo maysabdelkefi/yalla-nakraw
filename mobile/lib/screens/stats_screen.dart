@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api.dart';
 import 'history_screen.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -111,14 +114,21 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-            appBar: AppBar(
+             appBar: AppBar(
         title: const Text('Statistiques'),
         actions: [
           IconButton(
+            tooltip: 'Exporter mes séances (CSV)',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: _exportCsv,
+          ),
+          IconButton(
             tooltip: 'Historique',
             icon: const Icon(Icons.history),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const HistoryScreen())),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HistoryScreen()),
+            ),
           ),
         ],
       ),
@@ -195,5 +205,32 @@ class _StatsScreenState extends State<StatsScreen> {
                   ),
                 ),
     );
+  }
+    Future<void> _exportCsv() async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Préparation de l\'export...')),
+      );
+
+      final r = await Api.get('/api/statistics/export');
+      if (r.statusCode == 200) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}/mes_seances.csv');
+        await file.writeAsBytes(r.bodyBytes);
+
+        await Share.shareXFiles(
+          [XFile(file.path)],
+          subject: 'Mes séances d\'étude StudyApp',
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur export: ${r.statusCode}')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur: $e')),
+      );
+    }
   }
 }

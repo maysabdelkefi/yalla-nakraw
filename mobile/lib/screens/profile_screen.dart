@@ -155,17 +155,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 8),
                   Text(_email, style: const TextStyle(color: Colors.grey)),
                                     const SizedBox(height: 24),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.book_outlined),
-                    title: const Text('Mes matières'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const SubjectsScreen())),
-                  ),
-                  const Divider(),
                   // 👉 AJOUT DU PLANIFICATEUR ICI :
                   ListTile(
                     contentPadding: EdgeInsets.zero,
