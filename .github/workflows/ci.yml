@@ -1,0 +1,51 @@
+name: StudyApp CI/CD Pipeline
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  backend-build-and-test:
+    name: Build & Test Backend (.NET 8)
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Récupérer le code (Checkout)
+      uses: actions/checkout@v4
+
+    - name: Installer le SDK .NET 8
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Restaurer les dépendances
+      run: dotnet restore StudyApp.sln
+
+    - name: Compiler la solution
+      run: dotnet build StudyApp.sln --no-restore --configuration Release
+
+    - name: Exécuter les tests unitaires xUnit
+      run: dotnet test StudyApp.sln --no-build --configuration Release --verbosity normal
+
+  mobile-analysis:
+    name: Analyse & Test Flutter
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Récupérer le code
+      uses: actions/checkout@v4
+
+    - name: Installer Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        channel: 'stable'
+
+    - name: Installer les dépendances Flutter
+      working-directory: mobile
+      run: flutter pub get
+
+    - name: Analyser le code Flutter
+      working-directory: mobile
+      run: flutter analyze --no-fatal-infos
