@@ -4,6 +4,7 @@ import '../services/api.dart';
 import 'login_screen.dart';
 import '../services/notifications.dart';
 import 'subjects_screen.dart';
+import 'planner_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -153,8 +154,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       radius: 40, child: Icon(Icons.person, size: 40)),
                   const SizedBox(height: 8),
                   Text(_email, style: const TextStyle(color: Colors.grey)),
-                  const SizedBox(height: 24),
-                    ListTile(
+                                    const SizedBox(height: 24),
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.book_outlined),
                     title: const Text('Mes matières'),
@@ -163,6 +164,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         context,
                         MaterialPageRoute(
                             builder: (_) => const SubjectsScreen())),
+                  ),
+                  const Divider(),
+                  // 👉 AJOUT DU PLANIFICATEUR ICI :
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_note_outlined),
+                    title: const Text('Planificateur d\'étude'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const PlannerScreen())),
                   ),
                   const Divider(),
                   ListTile(

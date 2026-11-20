@@ -6,7 +6,7 @@ namespace StudyApp.Api.Data;
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
-
+    public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<StudySession> StudySessions => Set<StudySession>();
@@ -22,6 +22,9 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<PlannedSession>().HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId);
+        b.Entity<PlannedSession>().HasOne(p => p.Subject).WithMany().HasForeignKey(p => p.SubjectId).OnDelete(DeleteBehavior.SetNull);
+
         b.Entity<User>().HasIndex(u => u.Email).IsUnique();
         b.Entity<User>().HasIndex(u => u.Username).IsUnique();
         b.Entity<StudyRoom>().HasIndex(r => r.Code).IsUnique();

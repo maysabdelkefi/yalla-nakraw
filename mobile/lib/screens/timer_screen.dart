@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../services/api.dart';
 import 'gamification_screen.dart';
 import 'login_screen.dart';
+import 'planner_screen.dart';
 
 class TimerScreen extends StatefulWidget {
   const TimerScreen({super.key});
@@ -357,8 +358,16 @@ class _TimerScreenState extends State<TimerScreen> {
               _loadGami();
             },
           ),
-          IconButton(onPressed: _logout, icon: const Icon(Icons.logout))
-        ],
+          IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
+          IconButton(
+  tooltip: 'Planificateur',
+  icon: const Icon(Icons.calendar_month_outlined),
+  onPressed: () => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const PlannerScreen()),
+  ),
+),
+],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
