@@ -5,6 +5,8 @@ import 'login_screen.dart';
 import '../services/notifications.dart';
 import 'subjects_screen.dart';
 import 'planner_screen.dart';
+import '../main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -191,17 +193,24 @@ const Divider(),
                           style: TextStyle(
                               color: _isError ? Colors.red : Colors.green)),
                     ),
-                                      SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Rappel quotidien (20h00)'),
-                    subtitle: const Text('Pour garder ta série'),
-                    value: _reminder,
-                    onChanged: (v) async {
-                      await Notifs.setReminderEnabled(v);
-                      if (v) await Notifs.scheduleStreakReminder(doneToday: false);
-                      setState(() => _reminder = v);
-                    },
-                  ),
+                    SwitchListTile(
+  contentPadding: EdgeInsets.zero,
+  secondary: Icon(
+    themeNotifier.value == ThemeMode.dark
+        ? Icons.dark_mode
+        : Icons.light_mode,
+  ),
+  title: const Text('Mode sombre'),
+  subtitle: const Text('Thème reposant pour les yeux'),
+  value: themeNotifier.value == ThemeMode.dark,
+  onChanged: (isDark) async {
+    themeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('theme_mode', isDark ? 'dark' : 'light');
+    setState(() {});
+  },
+),
+const Divider(),
                   TextButton(
                     onPressed: Notifs.test,
                     child: const Text('Tester la notification (5 s)'),
