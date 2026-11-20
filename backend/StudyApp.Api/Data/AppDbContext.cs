@@ -16,12 +16,16 @@ public class AppDbContext : DbContext
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<SessionReaction> SessionReactions => Set<SessionReaction>();
+    public DbSet<StudyRoom> StudyRooms => Set<StudyRoom>();
+    public DbSet<RoomParticipant> RoomParticipants => Set<RoomParticipant>();
+    public DbSet<RoomMessage> RoomMessages => Set<RoomMessage>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<User>().HasIndex(u => u.Email).IsUnique();
         b.Entity<User>().HasIndex(u => u.Username).IsUnique();
-
+        b.Entity<StudyRoom>().HasIndex(r => r.Code).IsUnique();
+        b.Entity<RoomParticipant>().HasIndex(p => new { p.RoomId, p.UserId }).IsUnique();
         b.Entity<StudySession>()
             .HasIndex(s => new { s.UserId, s.StartedAt });
 

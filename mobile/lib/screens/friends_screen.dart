@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/api.dart';
 import 'friend_search_screen.dart';
+import 'rooms_screen.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
+
   @override
   State<FriendsScreen> createState() => _FriendsScreenState();
 }
@@ -137,7 +139,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       title: Text(
                           '${s['username']} a étudié ${_fmt(s['durationSeconds'])}'),
                       subtitle: Text(
-                          '$subject  •  ${modes[s['mode']]}  •  ${_ago(s['startedAt'])}'),
+                          '$subject • ${modes[s['mode']]} • ${_ago(s['startedAt'])}'),
                       trailing: TextButton(
                         onPressed: () => _react(s),
                         child: Text(
@@ -170,7 +172,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
                               (f['username'] as String)[0].toUpperCase())),
                       title: Text(f['username']),
                       subtitle: Text(
-                          'Cette semaine : ${_fmt(f['weekSeconds'])}  •  Total : ${_fmt(f['totalSeconds'])}'),
+                          'Cette semaine : ${_fmt(f['weekSeconds'])} • Total : ${_fmt(f['totalSeconds'])}'),
                       trailing: PopupMenuButton<String>(
                         onSelected: (_) => _remove(f),
                         itemBuilder: (_) => const [
@@ -222,7 +224,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Communauté'),
@@ -233,12 +235,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 text: _requests.isEmpty
                     ? 'Invitations'
                     : 'Invitations (${_requests.length})'),
+            const Tab(text: 'Salles'),
           ]),
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
-            await Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const FriendSearchScreen()));
+            await Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const FriendSearchScreen()));
             _load();
           },
           child: const Icon(Icons.person_add),
@@ -248,7 +253,13 @@ class _FriendsScreenState extends State<FriendsScreen> {
             : _error != null
                 ? Center(child: Text(_error!))
                 : TabBarView(
-                    children: [_feedTab(), _friendsTab(), _requestsTab()]),
+                    children: [
+                      _feedTab(),
+                      _friendsTab(),
+                      _requestsTab(),
+                      const RoomsScreen(),
+                    ],
+                  ),
       ),
     );
   }

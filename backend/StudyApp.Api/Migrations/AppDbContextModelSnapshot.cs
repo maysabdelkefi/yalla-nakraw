@@ -221,6 +221,66 @@ namespace StudyApp.Api.Migrations
                     b.ToTable("Friendships");
                 });
 
+            modelBuilder.Entity("StudyApp.Api.Models.RoomMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("StudyRoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudyRoomId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RoomMessages");
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.RoomParticipant", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("RoomId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("RoomParticipants");
+                });
+
             modelBuilder.Entity("StudyApp.Api.Models.SessionReaction", b =>
                 {
                     b.Property<int>("Id")
@@ -246,6 +306,52 @@ namespace StudyApp.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("SessionReactions");
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.StudyRoom", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatedById")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPrivate")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MaxMembers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int?>("SubjectId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("SubjectId");
+
+                    b.ToTable("StudyRooms");
                 });
 
             modelBuilder.Entity("StudyApp.Api.Models.StudySession", b =>
@@ -452,6 +558,40 @@ namespace StudyApp.Api.Migrations
                     b.Navigation("Requester");
                 });
 
+            modelBuilder.Entity("StudyApp.Api.Models.RoomMessage", b =>
+                {
+                    b.HasOne("StudyApp.Api.Models.StudyRoom", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("StudyRoomId");
+
+                    b.HasOne("StudyApp.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.RoomParticipant", b =>
+                {
+                    b.HasOne("StudyApp.Api.Models.StudyRoom", "Room")
+                        .WithMany("Participants")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StudyApp.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StudyApp.Api.Models.SessionReaction", b =>
                 {
                     b.HasOne("StudyApp.Api.Models.StudySession", null)
@@ -465,6 +605,23 @@ namespace StudyApp.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.StudyRoom", b =>
+                {
+                    b.HasOne("StudyApp.Api.Models.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StudyApp.Api.Models.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Subject");
                 });
 
             modelBuilder.Entity("StudyApp.Api.Models.StudySession", b =>
@@ -517,6 +674,13 @@ namespace StudyApp.Api.Migrations
 
             modelBuilder.Entity("StudyApp.Api.Models.Challenge", b =>
                 {
+                    b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("StudyApp.Api.Models.StudyRoom", b =>
+                {
+                    b.Navigation("Messages");
+
                     b.Navigation("Participants");
                 });
 
