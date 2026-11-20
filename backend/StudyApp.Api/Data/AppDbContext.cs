@@ -14,6 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<ChallengeParticipant> ChallengeParticipants => Set<ChallengeParticipant>();
     public DbSet<Achievement> Achievements => Set<Achievement>();
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<SessionReaction> SessionReactions => Set<SessionReaction>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -51,6 +53,14 @@ public class AppDbContext : DbContext
             .HasOne(u => u.User).WithMany().HasForeignKey(u => u.UserId);
         b.Entity<UserAchievement>()
             .HasOne(u => u.Achievement).WithMany().HasForeignKey(u => u.AchievementId);
+
+        b.Entity<Friendship>().HasIndex(f => new { f.RequesterId, f.AddresseeId }).IsUnique();
+        b.Entity<Friendship>().HasOne(f => f.Requester).WithMany().HasForeignKey(f => f.RequesterId);
+        b.Entity<Friendship>().HasOne(f => f.Addressee).WithMany().HasForeignKey(f => f.AddresseeId);
+
+        b.Entity<SessionReaction>().HasIndex(r => new { r.SessionId, r.UserId }).IsUnique();
+        b.Entity<SessionReaction>().HasOne<StudySession>().WithMany().HasForeignKey(r => r.SessionId);
+        b.Entity<SessionReaction>().HasOne<User>().WithMany().HasForeignKey(r => r.UserId);
 
         // Badges du cahier des charges (modifiables ensuite directement en base)
         b.Entity<Achievement>().HasData(

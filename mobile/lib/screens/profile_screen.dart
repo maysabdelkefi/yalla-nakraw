@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 import 'login_screen.dart';
 import '../services/notifications.dart';
+import 'subjects_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -153,6 +154,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 8),
                   Text(_email, style: const TextStyle(color: Colors.grey)),
                   const SizedBox(height: 24),
+                    ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.book_outlined),
+                    title: const Text('Mes matières'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const SubjectsScreen())),
+                  ),
+                  const Divider(),
+                  ListTile(
+  contentPadding: EdgeInsets.zero,
+  leading: const Icon(Icons.book_outlined),
+  title: const Text('Mes matières'),
+  trailing: const Icon(Icons.chevron_right),
+  onTap: () => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const SubjectsScreen(),
+    ),
+  ),
+),
+const Divider(),
                   _field(_first, 'Prénom'),
                   _field(_last, 'Nom'),
                   _field(_username, 'Pseudonyme'),
