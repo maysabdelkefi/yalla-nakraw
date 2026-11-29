@@ -33,27 +33,30 @@ class StudyApp extends StatelessWidget {
       valueListenable: themeNotifier,
       builder: (context, currentMode, _) {
         return MaterialApp(
-          title: 'StudyApp',
+          title: 'Nakraw',
           debugShowCheckedModeBanner: false,
           themeMode: currentMode,
 
-          // ☀️ Thème clair
+          // ☀️ Thème Clair Bleu "Nakraw"
           theme: ThemeData(
-            colorSchemeSeed: const Color(0xFF4F46E5),
+            colorSchemeSeed: const Color(0xFF2563EB), // Beau bleu moderne
             useMaterial3: true,
             brightness: Brightness.light,
+            appBarTheme: const AppBarTheme(
+              centerTitle: false,
+              elevation: 0,
+            ),
           ),
 
-          // 🌙 Thème sombre
+          // 🌙 Thème Sombre Bleu Nuit "Nakraw"
           darkTheme: ThemeData(
-            colorSchemeSeed: const Color(0xFF4F46E5),
+            colorSchemeSeed: const Color(0xFF3B82F6),
             useMaterial3: true,
             brightness: Brightness.dark,
-            scaffoldBackgroundColor: const Color(0xFF121212),
+            scaffoldBackgroundColor: const Color(0xFF0F172A), // Bleu nuit élégant
           ),
 
-          home: Api.token == null ? const LoginScreen() : const HomeShell(),
-        );
+        home: const LoginScreen(),        );
       },
     );
   }

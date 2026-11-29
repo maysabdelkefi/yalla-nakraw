@@ -4,8 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class Api {
   // 10.0.2.2 = ton PC vu depuis l'émulateur Android
-  static const String baseUrl = 'http://10.0.2.2:5147';
-
+static const String baseUrl = 'http://192.168.100.8:5147';
   static String? token;
 
   static Future<void> loadToken() async {
