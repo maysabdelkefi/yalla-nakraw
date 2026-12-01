@@ -130,31 +130,4 @@ cd mobile && flutter analyze
 
 Le workflow GitHub Actions compile le backend, exécute les tests xUnit et analyse le code Flutter à chaque push et pull request.
 
-## 🛠️ Dépannage
-
-| Problème | Piste |
-| :--- | :--- |
-| `relation ... does not exist` | Appliquer les migrations : `dotnet ef database update` |
-| Le mobile n'atteint pas l'API | Vérifier l'URL dans `api.dart` (10.0.2.2 pour l'émulateur, IP du PC pour un vrai téléphone) |
-| Erreur 401 | Se reconnecter : le token JWT a expiré (24 h) |
-| Chat des salles déconnecté | Vérifier que l'API tourne et que le token est bien transmis au hub `/hubs/studyroom` |
-
-## 🔐 Sécurité
-
-La clé JWT et les mots de passe de base présents dans les fichiers de configuration sont **uniquement des valeurs de développement**. En production, les définir par variables d'environnement (`Jwt__Key`, `ConnectionStrings__Default`) et ne jamais les versionner.
-
-## 🗺️ Pistes d'amélioration
-
-- [ ] Notifications push
-- [ ] Mode sombre
-- [ ] Rappels de révision automatiques
-- [ ] Objectifs hebdomadaires personnalisés
-- [ ] Déploiement de l'API en ligne
-
----
-
-<div align="center">
-
-*Yalla Nakraw, parce qu'on révise mieux ensemble.* 💪
-
 </div>
