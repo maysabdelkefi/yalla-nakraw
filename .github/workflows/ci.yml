@@ -48,4 +48,4 @@ jobs:
 
     - name: Analyser le code Flutter
       working-directory: mobile
-      run: flutter analyze --no-fatal-infos
+run: flutter analyze --no-fatal-infos
