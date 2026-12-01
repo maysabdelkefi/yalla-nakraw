@@ -1,11 +1,17 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class Api {
-  // 10.0.2.2 = ton PC vu depuis l'émulateur Android
-static const String baseUrl = 'http://192.168.100.8:5147';
+  // ✅ Déclaré sur sa propre ligne
   static String? token;
+
+  // 10.0.2.2 = ton PC vu depuis l'émulateur Android
+  static String get baseUrl => (!kIsWeb && Platform.isAndroid)
+      ? 'http://10.0.2.2:5147'   // émulateur Android
+      : 'http://localhost:5147'; // Windows / Web
 
   static Future<void> loadToken() async {
     final p = await SharedPreferences.getInstance();
@@ -28,22 +34,32 @@ static const String baseUrl = 'http://192.168.100.8:5147';
       };
 
   static Future<http.Response> post(String path, [Map<String, dynamic>? body]) =>
-      http.post(Uri.parse('$baseUrl$path'),
-          headers: _headers, body: jsonEncode(body ?? {}));
+      http.post(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+        body: jsonEncode(body ?? {}),
+      );
 
   static Future<http.Response> get(String path) =>
       http.get(Uri.parse('$baseUrl$path'), headers: _headers);
 
   static Future<http.Response> delete(String path) =>
       http.delete(Uri.parse('$baseUrl$path'), headers: _headers);
-    static Future<http.Response> put(String path, Map<String, dynamic> body) =>
-      http.put(Uri.parse('$baseUrl$path'),headers: _headers, body: jsonEncode(body));
+
+  static Future<http.Response> put(String path, Map<String, dynamic> body) =>
+      http.put(
+        Uri.parse('$baseUrl$path'),
+        headers: _headers,
+        body: jsonEncode(body),
+      );
 
   // Retourne null si OK, sinon le message d'erreur
   static Future<String?> login(String email, String password) async {
     try {
-      final r = await post('/api/auth/login',
-          {'email': email, 'password': password});
+      final r = await post('/api/auth/login', {
+        'email': email,
+        'password': password,
+      });
       if (r.statusCode == 200) {
         await saveToken(jsonDecode(r.body)['token']);
         return null;

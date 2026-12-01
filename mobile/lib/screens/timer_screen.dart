@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../services/api.dart';
 import '../services/notifications.dart';
-import 'gamification_screen.dart';
 import 'login_screen.dart';
 import 'planner_screen.dart';
 import 'rooms_screen.dart';
@@ -52,7 +50,6 @@ class _TimerScreenState extends State<TimerScreen> {
   Timer? _ticker;
   String? _message;
   Map<String, dynamic>? _stats;
-  Map<String, dynamic>? _gami;
 
   @override
   void initState() {
@@ -61,7 +58,6 @@ class _TimerScreenState extends State<TimerScreen> {
     _restore();
     _loadStats();
     _loadSubjects();
-    _loadGami();
   }
 
   @override
@@ -170,18 +166,10 @@ class _TimerScreenState extends State<TimerScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadGami() async {
-    try {
-      final r = await Api.get('/api/gamification/me');
-      if (r.statusCode == 200 && mounted) {
-        setState(() => _gami = jsonDecode(r.body));
-      }
-    } catch (_) {}
-  }
-
   Future<void> _action(String name, [Map<String, dynamic>? body]) async {
     try {
       final r = await Api.post('/api/sessions/$name', body);
+      if (!mounted) return;
       final data = jsonDecode(r.body);
       if (r.statusCode == 200) {
         setState(() => _message = null);
@@ -192,7 +180,6 @@ class _TimerScreenState extends State<TimerScreen> {
               ? 'Séance enregistrée : ${_fmt(data['elapsedSeconds'])}'
               : 'Séance trop courte (moins de 60 s), non comptée');
           _loadStats();
-          _loadGami();
           final badges = (data['newBadges'] as List?) ?? [];
           if (badges.isNotEmpty) _showBadges(badges);
         }
@@ -210,7 +197,7 @@ class _TimerScreenState extends State<TimerScreen> {
     if (_selectedMode == 1) target = _pomodoroWork;
     _action('start', {
       'mode': _selectedMode,
-      if (target != null) 'targetSeconds': target,
+      'targetSeconds': ?target,
       if (_subjectId != null) 'subjectId': _subjectId,
     });
   }
@@ -328,7 +315,6 @@ class _TimerScreenState extends State<TimerScreen> {
     final accentBlue = isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB);
 
     final running = _status == 0;
-    final paused = _status == 1;
     final idle = _status == null;
 
     String bigText;
@@ -439,7 +425,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: isDark ? Colors.black26 : accentBlue.withOpacity(0.06),
+                    color: isDark ? Colors.black26 : accentBlue.withValues(alpha: 0.06),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -455,7 +441,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: isDark ? Colors.black38 : accentBlue.withOpacity(0.12),
+                          color: isDark ? Colors.black38 : accentBlue.withValues(alpha: 0.12),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -511,7 +497,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   border: Border.all(color: borderColor),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -538,12 +524,12 @@ class _TimerScreenState extends State<TimerScreen> {
                   color: cardColor,
                   boxShadow: [
                     BoxShadow(
-                      color: isDark ? Colors.black38 : accentBlue.withOpacity(0.12),
+                      color: isDark ? Colors.black38 : accentBlue.withValues(alpha: 0.12),
                       blurRadius: 28,
                       offset: const Offset(0, 10),
                     ),
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: Colors.black.withValues(alpha: 0.04),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -655,7 +641,7 @@ class _TimerScreenState extends State<TimerScreen> {
                         borderRadius: BorderRadius.circular(22),
                         boxShadow: [
                           BoxShadow(
-                            color: (running ? const Color(0xFFF59E0B) : const Color(0xFF2563EB)).withOpacity(0.35),
+                            color: (running ? const Color(0xFFF59E0B) : const Color(0xFF2563EB)).withValues(alpha: 0.35),
                             blurRadius: 14,
                             offset: const Offset(0, 6),
                           ),
@@ -690,7 +676,7 @@ class _TimerScreenState extends State<TimerScreen> {
                         border: Border.all(color: Colors.red.shade300),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.red.withOpacity(0.08),
+                            color: Colors.red.withValues(alpha: 0.08),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
@@ -736,7 +722,7 @@ class _TimerScreenState extends State<TimerScreen> {
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: accentBlue.withOpacity(0.25),
+                                  color: accentBlue.withValues(alpha: 0.25),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 )
@@ -776,7 +762,7 @@ class _TimerScreenState extends State<TimerScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: accentBlue.withOpacity(0.15),
+                        color: accentBlue.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -872,7 +858,7 @@ class _TimerScreenState extends State<TimerScreen> {
                 border: Border.all(color: borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(isDark ? 0.2 : 0.02),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -935,7 +921,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   border: Border.all(color: borderColor),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
+                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -984,7 +970,7 @@ class _TimerScreenState extends State<TimerScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: isSelected ? accentBlue.withOpacity(0.18) : Colors.black.withOpacity(0.02),
+              color: isSelected ? accentBlue.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -1056,7 +1042,7 @@ class _TimerScreenState extends State<TimerScreen> {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: accentBlue.withOpacity(0.28),
+                      color: accentBlue.withValues(alpha: 0.28),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),

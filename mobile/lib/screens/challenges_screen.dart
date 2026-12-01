@@ -157,7 +157,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
     final code = TextEditingController();
     await showDialog(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         title: const Text('Rejoindre un challenge'),
         content: TextField(
           controller: code,
@@ -167,7 +167,7 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(ctx),
               child: const Text('Annuler')),
           FilledButton(
             onPressed: () async {
@@ -175,16 +175,19 @@ class _ChallengesScreenState extends State<ChallengesScreen> {
               try {
                 final r = await Api.post(
                     '/api/challenges/join', {'code': code.text.trim()});
-                if (!context.mounted) return;
+                if (!ctx.mounted) return;
                 if (r.statusCode == 200) {
-                  Navigator.pop(context);
+                  Navigator.pop(ctx);
                 } else {
                   final b = jsonDecode(r.body);
-                  _snack(context,
-                      (b is Map && b['message'] != null) ? b['message'] : 'Erreur ${r.statusCode}');
+                  _snack(
+                      ctx,
+                      (b is Map && b['message'] != null)
+                          ? b['message']
+                          : 'Erreur ${r.statusCode}');
                 }
               } catch (_) {
-                if (context.mounted) _snack(context, 'Serveur injoignable');
+                if (ctx.mounted) _snack(ctx, 'Serveur injoignable');
               }
             },
             child: const Text('Rejoindre'),

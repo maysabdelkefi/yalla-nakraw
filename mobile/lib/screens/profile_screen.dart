@@ -24,15 +24,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _saving = false;
   String? _message;
   bool _isError = false;
-  bool _reminder = true;
 
   @override
   void initState() {
     super.initState();
     _load();
-        Notifs.reminderEnabled().then((v) {
-      if (mounted) setState(() => _reminder = v);
-    });
   }
 
   Future<void> _load() async {
@@ -156,7 +152,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       radius: 40, child: Icon(Icons.person, size: 40)),
                   const SizedBox(height: 8),
                   Text(_email, style: const TextStyle(color: Colors.grey)),
-                                    const SizedBox(height: 24),
+                  const SizedBox(height: 24),
                   // 👉 AJOUT DU PLANIFICATEUR ICI :
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -170,18 +166,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const Divider(),
                   ListTile(
-  contentPadding: EdgeInsets.zero,
-  leading: const Icon(Icons.book_outlined),
-  title: const Text('Mes matières'),
-  trailing: const Icon(Icons.chevron_right),
-  onTap: () => Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const SubjectsScreen(),
-    ),
-  ),
-),
-const Divider(),
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.book_outlined),
+                    title: const Text('Mes matières'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SubjectsScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(),
                   _field(_first, 'Prénom'),
                   _field(_last, 'Nom'),
                   _field(_username, 'Pseudonyme'),
@@ -193,24 +189,26 @@ const Divider(),
                           style: TextStyle(
                               color: _isError ? Colors.red : Colors.green)),
                     ),
-                    SwitchListTile(
-  contentPadding: EdgeInsets.zero,
-  secondary: Icon(
-    themeNotifier.value == ThemeMode.dark
-        ? Icons.dark_mode
-        : Icons.light_mode,
-  ),
-  title: const Text('Mode sombre'),
-  subtitle: const Text('Thème reposant pour les yeux'),
-  value: themeNotifier.value == ThemeMode.dark,
-  onChanged: (isDark) async {
-    themeNotifier.value = isDark ? ThemeMode.dark : ThemeMode.light;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('theme_mode', isDark ? 'dark' : 'light');
-    setState(() {});
-  },
-),
-const Divider(),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      themeNotifier.value == ThemeMode.dark
+                          ? Icons.dark_mode
+                          : Icons.light_mode,
+                    ),
+                    title: const Text('Mode sombre'),
+                    subtitle: const Text('Thème reposant pour les yeux'),
+                    value: themeNotifier.value == ThemeMode.dark,
+                    onChanged: (isDark) async {
+                      themeNotifier.value =
+                          isDark ? ThemeMode.dark : ThemeMode.light;
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString(
+                          'theme_mode', isDark ? 'dark' : 'light');
+                      setState(() {});
+                    },
+                  ),
+                  const Divider(),
                   TextButton(
                     onPressed: Notifs.test,
                     child: const Text('Tester la notification (5 s)'),

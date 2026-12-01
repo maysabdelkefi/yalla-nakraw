@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 import 'services/api.dart';
 import 'services/notifications.dart';
-
 // Contrôleur global pour basculer le thème instantanément
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.system);
 

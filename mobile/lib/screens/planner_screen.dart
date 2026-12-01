@@ -71,7 +71,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
               const SizedBox(height: 12),
               if (_subjects.isNotEmpty)
                 DropdownButtonFormField<int>(
-                  value: selectedSubjectId,
+                  initialValue: selectedSubjectId,
                   decoration: const InputDecoration(
                     labelText: 'Matière',
                     border: OutlineInputBorder(),

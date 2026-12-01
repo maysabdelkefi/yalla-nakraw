@@ -129,7 +129,7 @@ class _RoomLiveScreenState extends State<RoomLiveScreen> {
                 // Bandeau des participants présents
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.3),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                   child: Row(
                     children: [
                       const Icon(Icons.people_outline, size: 20),
@@ -192,7 +192,7 @@ class _RoomLiveScreenState extends State<RoomLiveScreen> {
                                     margin: const EdgeInsets.only(top: 2),
                                     padding: const EdgeInsets.all(10),
                                     decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.surfaceVariant,
+                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Text(m['content']),

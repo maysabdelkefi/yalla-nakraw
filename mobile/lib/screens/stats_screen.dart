@@ -1,10 +1,10 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
-import '../services/api.dart';
-import 'history_screen.dart';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../services/api.dart';
+import 'history_screen.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -114,7 +114,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-             appBar: AppBar(
+      appBar: AppBar(
         title: const Text('Statistiques'),
         actions: [
           IconButton(
@@ -206,9 +206,11 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
     );
   }
-    Future<void> _exportCsv() async {
+
+  Future<void> _exportCsv() async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Préparation de l\'export...')),
       );
 
@@ -218,17 +220,21 @@ class _StatsScreenState extends State<StatsScreen> {
         final file = File('${dir.path}/mes_seances.csv');
         await file.writeAsBytes(r.bodyBytes);
 
-        await Share.shareXFiles(
-          [XFile(file.path)],
-          subject: 'Mes séances d\'étude StudyApp',
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path)],
+            subject: 'Mes séances d\'étude StudyApp',
+          ),
         );
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
+        if (!mounted) return;
+        messenger.showSnackBar(
           SnackBar(content: Text('Erreur export: ${r.statusCode}')),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted) return;
+      messenger.showSnackBar(
         SnackBar(content: Text('Erreur: $e')),
       );
     }
